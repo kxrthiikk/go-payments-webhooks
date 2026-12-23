@@ -1,9 +1,8 @@
 # go-payments-webhooks
 
-A payments webhook service in Go — built by a PHP/Yii2 fintech developer
-learning Go for European fintech roles. It mirrors real production concerns
-from payment-gateway work (Clikpay-style): signed webhooks, idempotency,
-payment state machines, and retrying downstream merchant callbacks.
+A payments webhook service in Go, handling real production concerns from
+payment-gateway work: signed webhooks, idempotency, payment state machines,
+and retrying downstream merchant callbacks.
 
 **Stdlib only.** No external dependencies, so it compiles and tests offline.
 
@@ -34,8 +33,6 @@ Amounts are integer minor units (paise/cents), never floats.
 ## Run it
 
 ```bash
-export PATH=$HOME/workspace/tools/go/bin:$PATH   # local Go install
-cd ~/workspace/projects/go-payments-webhooks
 WEBHOOK_SECRET=dev-secret go run ./cmd/server
 ```
 
@@ -79,25 +76,6 @@ internal/httpapi/    handlers (stdlib ServeMux, method+path patterns)
 The `store.Store` interface is the key seam: handlers depend on the
 interface, so swapping the in-memory map for Postgres touches one package.
 
-## From PHP/Yii2 to Go — concept map
-
-| You know (PHP/Yii2) | Here (Go) |
-|---|---|
-| Controller action + routing rules | `httpapi` handlers + `ServeMux` patterns (`POST /webhooks/payments`) |
-| ActiveRecord model + status constants | `payment.Payment` struct + explicit state-machine table |
-| Component interface in config | `store.Store` interface, implementation injected in `main` |
-| Queue worker / cron retry loop | Goroutine + channel (`internal/retry`) |
-| `hash_hmac('sha256', $body, $secret)` + `hash_equals` | `crypto/hmac` + `hmac.Equal` (constant-time) |
-| Composer packages for everything | Stdlib first; add deps only when they earn it |
-| PHPUnit data providers | Table-driven tests (`[]struct{...}` + `t.Run`) |
-| Exceptions | Returned `error` values, wrapped with `%w`, checked with `errors.Is` |
-| `Yii::info()` / Monolog | `log/slog` structured JSON logging |
-| One process per request (PHP-FPM) | One long-lived process; shared state needs mutexes (`sync.RWMutex` in store) |
-
-Biggest mindset shift: PHP resets state every request; Go is a long-lived
-server, so concurrency safety (mutexes, channels, context cancellation)
-is your job.
-
 ## Roadmap
 
 1. **Postgres store** — implement `store.Store` with `database/sql` + pgx;
@@ -112,7 +90,7 @@ is your job.
 6. **Observability** — request IDs, Prometheus metrics (webhooks received,
    duplicates, retry exhaustion), tracing.
 7. **Reconciliation job** — nightly compare provider settlement file vs
-   local payments; flag mismatches. (Your PHP experience, in Go.)
+   local payments; flag mismatches.
 
 ## Docker
 
